@@ -6,6 +6,10 @@ on:
       - version-14
       - version-15
       - version-16
+# One release run per branch at a time, so a run never starts while another is still tagging
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   release:
     name: Release
@@ -22,8 +26,14 @@ jobs:
           node-version: 24
       - name: Setup dependencies
         run: |
-          npm install @semantic-release/git @semantic-release/exec --no-save
+          npm install @semantic-release/git @semantic-release/exec @semantic-release/release-notes-generator --no-save
+      - name: Release manually bumped version
+        id: manual
+        env:
+          GH_TOKEN: ${{ secrets.EARTHIANS_BOT_TOKEN }}
+        run: node .github/helper/manual_release.mjs
       - name: Create Release
+        if: steps.manual.outputs.manual != 'true'
         env:
           GH_TOKEN: ${{ secrets.EARTHIANS_BOT_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.EARTHIANS_BOT_TOKEN }}
